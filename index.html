@@ -1,0 +1,191 @@
+<title>AgriRaah</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one phone-width column. Green header, sticky search and tabs, list of opportunities led by a days-left block. */
+:root{
+  --bg:#eef3ec; --card:#ffffff; --fg:#14261b; --muted:#53665a; --line:#d5e0d4;
+  --leaf:#17603a; --on-leaf:#ffffff; --mustard:#f2c01e; --on-mustard:#2a2000;
+  --ok-bg:#dcefe0; --ok-fg:#135a30; --warn-bg:#fcefc4; --warn-fg:#664b00; --no-bg:#e8ebe8; --no-fg:#46514a; --urgent-bg:#fbe0d9; --urgent-fg:#952a12;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Figtree",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1712; --card:#17231c; --fg:#e7f0e8; --muted:#9db3a3; --line:#2b3d31;
+  --leaf:#1d6b43; --on-leaf:#ffffff; --mustard:#f2c01e; --on-mustard:#2a2000;
+  --ok-bg:#1d3f2a; --ok-fg:#a9e5bc; --warn-bg:#443609; --warn-fg:#f7da7c; --no-bg:#29332d; --no-fg:#bcc8bf; --urgent-bg:#4b2218; --urgent-fg:#ffbcaa; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1712; --card:#17231c; --fg:#e7f0e8; --muted:#9db3a3; --line:#2b3d31;
+  --leaf:#1d6b43; --on-leaf:#ffffff; --mustard:#f2c01e; --on-mustard:#2a2000;
+  --ok-bg:#1d3f2a; --ok-fg:#a9e5bc; --warn-bg:#443609; --warn-fg:#f7da7c; --no-bg:#29332d; --no-fg:#bcc8bf; --urgent-bg:#4b2218; --urgent-fg:#ffbcaa; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body)}
+.wrap{max-width:680px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{background:var(--leaf);color:var(--on-leaf);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:20px;border-bottom:5px solid var(--mustard)}
+h1{font:800 34px/1.1 var(--display);margin:0}
+header p{margin:4px 0 0}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.bar .wrap{display:grid;gap:10px;padding-block:12px}
+input[type=search]{width:100%;font:inherit;font-size:16px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+button{font:600 14px var(--body);cursor:pointer;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:7px 13px}
+button[aria-pressed="true"]{background:var(--leaf);border-color:var(--leaf);color:var(--on-leaf)}
+:focus-visible{outline:3px solid var(--mustard);outline-offset:2px}
+label.toggle{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
+label.toggle input{width:18px;height:18px;accent-color:var(--leaf);margin:0}
+main.wrap{padding-block:14px 32px;display:grid;gap:12px}
+#count{margin:0;color:var(--muted)}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;align-items:start}
+.item.closed{opacity:.7}
+.days{border-radius:10px;padding:8px 2px;text-align:center;background:var(--ok-bg);color:var(--ok-fg);font-variant-numeric:tabular-nums}
+.days b{display:block;font:800 22px/1.1 var(--display)}
+.days span{display:block;font-size:11.5px;font-weight:600;line-height:1.25}
+.days.urgent{background:var(--urgent-bg);color:var(--urgent-fg)}
+.days.expected{background:var(--warn-bg);color:var(--warn-fg)}
+.days.none{background:var(--no-bg);color:var(--no-fg)}
+h2{font:600 17.5px/1.3 var(--display);margin:0;text-wrap:balance}
+.org{margin:3px 0 0;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:6px;background:var(--no-bg);color:var(--no-fg)}
+.tag.yes{background:var(--ok-bg);color:var(--ok-fg)}
+.tag.check{background:var(--warn-bg);color:var(--warn-fg)}
+.actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.save[aria-pressed="true"]{background:var(--mustard);border-color:var(--mustard);color:var(--on-mustard)}
+.more{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:10px;overflow-wrap:anywhere}
+.more h3{font:700 14px var(--body);margin:0}
+.more p,.more ul{margin:2px 0 0}
+.more ul{padding-left:18px}
+.more a{color:var(--fg);font-weight:700;text-decoration-color:var(--mustard);text-decoration-thickness:3px;text-underline-offset:3px}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:24px 16px;text-align:center}
+footer{color:var(--muted);font-size:13.5px;border-top:1px solid var(--line);padding-top:14px}
+.designer{display:flex;align-items:center;gap:14px;margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.designer img{width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--mustard)}
+.designer p{margin:0;min-width:0;line-height:1.45}
+.designer .by{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.designer b{display:block;font-size:15px;color:var(--fg)}
+.credit{font-weight:700;color:var(--mustard);margin-top:8px}
+</style>
+
+<header><div class="wrap">
+  <h1>AgriRaah</h1>
+  <p>Internships, jobs and scholarships for agriculture students in Pakistan</p>
+  <p class="credit">Designed by Muhammad Zohaib Akram</p>
+</div></header>
+
+<div class="bar"><div class="wrap">
+  <input type="search" id="q" placeholder="Search title, organisation or city" aria-label="Search opportunities">
+  <div class="tabs" id="tabs" role="group" aria-label="Show"></div>
+  <label class="toggle"><input type="checkbox" id="studentOnly"> Only ones a final-year student can try</label>
+</div></div>
+
+<main class="wrap">
+  <p id="count" aria-live="polite"></p>
+  <div id="list" style="display:grid;gap:12px"></div>
+  <footer>Demo version. Listings were collected on 26 December 2026 and do not update by themselves. Confirm the date and rules on the official advertisement before you apply. Never pay an agent for a job.<div class="designer"><img src="data:image/jpeg;base64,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" alt="Muhammad Zohaib Akram" width="64" height="64"><p><span class="by">Designed by</span><b>Muhammad Zohaib Akram</b>Entomologist<br>University of Agriculture Faisalabad, Punjab, Pakistan</p></div></footer>
+</main>
+
+<script>
+const DATA = [
+ {"id": "ali", "type": "Job", "title": "Entomologist and Horticulturist", "org": "Ali Farms Company", "place": "Karachi, Sindh", "date": "2027-01-02", "fit": "check", "who": ["M.Sc preferred", "Experience is not stated on the listing", "Full time, management category"], "apply": "Follow the newspaper advertisement or use the Upload CV link on the jobz.pk page.", "note": "Full details are only in the advertisement image. Posted 26 November 2026.", "link": "https://www.jobz.pk/ali-farms-karachi-jobs-2027-for-entomologist_jobs-791103.html"},
+ {"id": "uafra", "type": "Job", "title": "Research Associate, Parasitology", "org": "University of Agriculture, Faisalabad", "place": "Faisalabad", "date": "2027-01-15", "fit": "no", "who": ["M.Sc (Hons) or M.Phil in Parasitology", "Pay Rs. 75,000 with 7% yearly increase", "Experience certificates must be attached"], "apply": "Send two sets of the form from uaf.edu.pk with attested photos and copies of degrees, mark sheets and experience certificates to the Project Manager's office by the last date.", "link": "https://mycareers.pk/job-ads/situation-vacant-research-associate-jobs-56520.html"},
+ {"id": "pafda", "type": "Job", "title": "Senior Technical Manager, Agriculture Testing Lab", "org": "Punjab Agriculture, Food and Drug Authority (PAFDA)", "place": "Lahore", "date": "2027-01-15", "fit": "no", "who": ["3 posts in the agriculture testing lab", "Age limit 35 to 50 years", "Qualification and experience are on pafda.gop.pk/careers", "Contract for 3 years, can be extended"], "apply": "Apply online at pafda.gop.pk/careers. No hard copies are needed.", "note": "This is a senior post. It is here so you can see what the field leads to.", "link": "https://mycareers.pk/job-ads/job-opportunities-at-pafda-jobs-56528.html"},
+ {"id": "aari", "type": "Job", "title": "Research project posts, 25 positions", "org": "Ayub Agricultural Research Institute", "place": "Faisalabad", "date": "2026-12-31", "fit": "no", "who": ["Punjab domicile", "Most scientific posts need MSc (Hons), MPhil or PhD, often with experience"], "apply": "Send the signed form and documents to the Secretary Agriculture, Punjab, Lahore. Online applicants must also send the hard copy.", "link": "https://bloompakistan.com/punjab-agriculture-department-announces-jobs-check-details/"},
+ {"id": "parc", "type": "Internship", "title": "PARC Research Internship at NARC", "org": "Pakistan Agricultural Research Council", "place": "Islamabad", "date": null, "fit": "yes", "who": ["Students in semester 7 or 8", "Agriculture or a related field", "5 to 6 weeks"], "apply": "Ask your university's internship office to nominate you. You cannot apply directly.", "note": "This comes from a third-party post dated April 2026. Ask your university if the programme is taking nominations now.", "link": "https://pakjobztoday24.blogspot.com/2026/04/parc-internship-program-2026-pakistan.html"},
+ {"id": "cmpunjab", "type": "Internship", "title": "CM Punjab Agriculture Internship", "org": "Agriculture Department, Punjab", "place": "Punjab", "date": null, "dateText": "Watch", "fit": "no", "who": ["Agriculture graduates", "The 2026 round was announced in July 2026 with a stipend of Rs. 70,000 a month"], "apply": "Wait for the next official announcement. We did not find a new date.", "link": "https://propakistani.pk/2026/07/16/punjab-announces-internships-for-agriculture-graduates-with-rs-70000-monthly-stipend/"},
+ {"id": "bayer", "type": "Internship", "title": "Bayer Pakistan Summer Internship", "org": "Bayer Pakistan", "place": "Lahore and Karachi", "date": null, "dateText": "Opens Q2 2027", "fit": "yes", "who": ["Students in B.Sc, M.Sc, MBA, BBA, Pharm D or Computer Sciences", "6 weeks"], "apply": "Applications for 2027 are expected to open in the second quarter of 2027. Then email your resume to pk-recruitment@bayer.com with Summer Internship in the subject.", "note": "Not open yet.", "link": "https://www.bayer.com/en/pakistan/career/bayer-pakistan-summer-internship"},
+ {"id": "oist", "type": "Internship", "title": "OIST Research Internship, Fall 2027", "org": "Okinawa Institute of Science and Technology", "place": "Japan", "date": "2027-04-15", "fit": "yes", "who": ["Students in the last two years of a bachelor's degree, or degree holders", "Your subject must suit the research unit you choose", "Current students need approval from their university", "4 to 6 months, between October 2027 and March 2028"], "apply": "Apply on the OIST website by 7:59 pm Pakistan time. There is a non-refundable fee of 5,000 yen.", "note": "Check the programme description for allowances and costs.", "link": "https://www.oist.jp/admissions/research-internship/apply-research-internship"},
+ {"id": "csc", "type": "Scholarship", "title": "Chinese Government Scholarship 2027-28", "org": "China, through HEC Pakistan", "place": "China", "date": "2027-01-05", "fit": "check", "who": ["Bachelor's, master's and PhD places", "Pakistani or AJ&K nationals", "Earlier HEC rules: the degree for your level must be complete by the closing date, and an HAT or USAT test score is needed"], "apply": "Apply on the HEC portal by 4:00 pm Pakistan time.", "note": "Date from a summary site. The HEC page did not open for us, and its rules page is from an earlier call. Confirm both on HEC.", "link": "https://www.hec.gov.pk/english/HECAnnouncements/Pages/cgs.aspx"},
+ {"id": "isdb", "type": "Scholarship", "title": "IsDB Merit Scholarship (PhD and postdoc)", "org": "Islamic Development Bank", "place": "Member countries", "date": "2027-01-08", "fit": "no", "who": ["PhD: under 35, a relevant master's and at least 2 years of work or research", "Postdoc: under 40, a PhD and at least 5 years of experience", "Scholars must return home and serve twice the scholarship length"], "apply": "Apply on the IsDB scholarships page.", "note": "From one summary page. Confirm the date on the official page.", "link": "https://www.isdb.org/scholarships"},
+ {"id": "hungary", "type": "Scholarship", "title": "Stipendium Hungaricum 2027/28", "org": "Government of Hungary, through HEC", "place": "Hungary", "date": "2027-02-01", "expected": true, "fit": "check", "who": ["Bachelor's, master's and PhD places", "An HEC test score is required", "Check the final-year transcript deadline in the call"], "apply": "Apply on both the HEC portal and the Stipendium Hungaricum portal.", "note": "HEC was reported to move the deadline from 15 January to 1 February 2027 (news report of 23 December). Confirm on the HEC page.", "link": "https://www.techjuice.pk/hec-extends-hungary-scholarship-2027-28-application-deadline/"},
+ {"id": "turkiye", "type": "Scholarship", "title": "Türkiye Scholarships", "org": "Government of Türkiye", "place": "Türkiye", "date": "2027-02-20", "expected": true, "fit": "check", "who": ["Master's applicants under 30", "At least 75% marks for postgraduate study", "Check whether your final-year status is accepted"], "apply": "Apply online on the Türkiye Scholarships portal.", "note": "Last year's window was 10 January to 20 February. The 2027 dates were not confirmed.", "link": "https://turkiyeburslari.gov.tr"},
+ {"id": "mext", "type": "Scholarship", "title": "MEXT Scholarship, Japan", "org": "Embassy of Japan in Pakistan", "place": "Japan", "date": null, "dateText": "Opens Apr–May", "fit": "check", "who": ["Expected to open around April to May 2027", "Check the embassy notice for age and degree rules"], "apply": "Watch the Embassy of Japan in Pakistan website.", "note": "Timing comes from a summary page, not an official notice.", "link": "https://www.pk.emb-japan.go.jp"}
+];
+
+const TABS = [["All","All"],["Internship","Internships"],["Job","Jobs"],["Scholarship","Scholarships"],["Saved","Saved"]];
+const FIT = {yes:["yes","Students can apply"],check:["check","Final year: check rules"],no:["","Degree or experience needed"]};
+const KEY = "agriraah.saved";
+let saved = new Set();
+try { saved = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
+let tab = "All";
+const open = new Set();
+const $ = id => document.getElementById(id);
+
+/* today's date in Pakistan, as YYYY-MM-DD */
+const today = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const daysLeft = d => Math.round((Date.parse(d) - Date.parse(today)) / 86400000);
+const nice = d => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+
+function el(tag, props, ...kids){
+  const n = document.createElement(tag);
+  Object.assign(n, props || {});
+  n.append(...kids.filter(Boolean));
+  return n;
+}
+function badge(o){
+  if (!o.date) return el("div",{className:"days none"}, el("b",{textContent:"–"}), el("span",{textContent:o.dateText || "No date"}));
+  const n = daysLeft(o.date);
+  if (n < 0) return el("div",{className:"days none"}, el("b",{textContent:"×"}), el("span",{textContent: o.expected ? "Check date" : "Closed"}));
+  const cls = o.expected ? "days expected" : n <= 7 ? "days urgent" : "days";
+  const label = n === 0 ? "ends today" : (n === 1 ? "day left" : "days left");
+  return el("div",{className:cls}, el("b",{textContent: n}), el("span",{textContent: o.expected ? "days, expected" : label}));
+}
+function section(title, node){ return el("div",null, el("h3",{textContent:title}), node); }
+
+function card(o){
+  const isClosed = o.date && daysLeft(o.date) < 0;
+  const [cls, text] = FIT[o.fit];
+  const dateLine = o.date ? (o.expected ? "Expected last date: " : "Last date: ") + nice(o.date) : "No last date announced";
+  const info = el("div",null,
+    el("h2",{textContent:o.title}),
+    el("p",{className:"org",textContent:o.org + " · " + o.place}),
+    el("p",{className:"org",textContent:dateLine}),
+    el("div",{className:"tags"}, el("span",{className:"tag",textContent:o.type}), el("span",{className:"tag " + cls,textContent:text})));
+  const isOpen = open.has(o.id), isSaved = saved.has(o.id);
+  const view = el("button",{type:"button",id:"view-"+o.id,textContent:isOpen ? "Hide details" : "View details"});
+  view.setAttribute("aria-expanded", isOpen);
+  view.onclick = () => { isOpen ? open.delete(o.id) : open.add(o.id); render(); $("view-"+o.id).focus(); };
+  const save = el("button",{type:"button",id:"save-"+o.id,className:"save",textContent:isSaved ? "Saved" : "Save"});
+  save.setAttribute("aria-pressed", isSaved);
+  save.onclick = () => {
+    isSaved ? saved.delete(o.id) : saved.add(o.id);
+    try { localStorage.setItem(KEY, JSON.stringify([...saved])); } catch (e) {}
+    render(); ($("save-"+o.id) || $("q")).focus();
+  };
+  const c = el("article",{className:"item" + (isClosed ? " closed" : "")}, badge(o), info, el("div",{className:"actions"}, view, save));
+  if (isOpen){
+    c.append(el("div",{className:"more"},
+      section("Eligibility and details", el("ul",null, ...o.who.map(w => el("li",{textContent:w})))),
+      section("How to apply", el("p",{textContent:o.apply})),
+      o.note && section("Please note", el("p",{textContent:o.note})),
+      el("div",null, el("a",{href:o.link,target:"_blank",rel:"noopener",textContent:"Open source page"}),
+        el("p",{className:"org",textContent:new URL(o.link).hostname}))));
+  }
+  return c;
+}
+
+function rank(o){
+  if (o.date && daysLeft(o.date) < 0) return 1e7;
+  return o.date ? daysLeft(o.date) : 1e6;
+}
+function render(){
+  $("tabs").replaceChildren(...TABS.map(([k,label]) => {
+    const b = el("button",{type:"button",id:"tab-"+k,textContent: k === "Saved" ? `Saved (${saved.size})` : label});
+    b.setAttribute("aria-pressed", tab === k);
+    b.onclick = () => { tab = k; render(); $("tab-"+k).focus(); };
+    return b;
+  }));
+  const words = $("q").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const items = DATA.filter(o => {
+    if (tab === "Saved" ? !saved.has(o.id) : tab !== "All" && o.type !== tab) return false;
+    if ($("studentOnly").checked && o.fit === "no") return false;
+    const hay = [o.title,o.org,o.place,o.type,...o.who].join(" ").toLowerCase();
+    return words.every(w => hay.includes(w));
+  }).sort((a,b) => rank(a) - rank(b));
+  $("count").textContent = items.length + (items.length === 1 ? " opportunity" : " opportunities") + ", nearest last date first";
+  const emptyText = tab === "Saved" && !saved.size ? "Nothing saved yet. Tap Save on any opportunity to keep it here." : "No matches. Try another word, tab or filter.";
+  $("list").replaceChildren(...(items.length ? items.map(card) : [el("div",{className:"empty",textContent:emptyText})]));
+}
+$("q").addEventListener("input", render);
+$("studentOnly").addEventListener("change", render);
+render();
+</script>
